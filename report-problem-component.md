@@ -17,15 +17,33 @@ export class ReportProblemComponent implements OnInit {
 }
 ```
 
-To make sure we got the correct record information regardless of whether we visited a fresh result, or were paging through a set, we needed to have some Observable variables to hold the record information we retrieved from the store and subscribe to it: 
+To make sure we got the correct record information regardless of whether we visited a fresh result, or were paging through a set, we needed to have 
+access to the store information and selectors to access the items, then some Observable variables to hold the record information we retrieved from the store and subscribe to it: 
 
 ```
 import { inject } from '@angular/core';
-import { Store } from '@ngrx/store';
+import { createFeatureSelector, createSelector, Store } from '@ngrx/store';
 import { Observable, Subscription } from 'rxjs';
 
+type FullDisplayState = {selectedRecordId: string | null;}
+type SearchState = { entities: { [key: string]: any };}
+
+const selectFullDisplay = createFeatureSelector<FullDisplayState>('full-display');
+const selectSearchState = createFeatureSelector<SearchState>('Search');
+//Next, we create a selector to access the entities:
+const selectSearchEntities = createSelector(
+  selectSearchState,
+  state => state.entities
+);
+const selectFullDisplayRecordId = createSelector(selectFullDisplay,  state => state.selectedRecordId);
+//We can now combine both selectors to get the full record (including the pnx):
+const selectFullDisplayRecord = createSelector(
+  selectFullDisplayRecordId,
+  selectSearchEntities,
+  (recordId, searchEntities) => recordId ? searchEntities[recordId] : null
+);
+
 export class ReportProblemComponent implements OnInit{
-        @Input() private hostComponent!: any; //needed for retrieving data from the record as well
         public store = inject(Store);
         record$: Observable<any> | undefined;
         ngOnInit(){
